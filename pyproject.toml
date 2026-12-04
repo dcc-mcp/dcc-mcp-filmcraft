@@ -9,7 +9,7 @@ description = "Typed Core/MCP adapter for owned FilmCraft browser and native eng
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["dcc-mcp-core>=0.20.44,<0.21", "mcp>=1.30,<2", "playwright==1.55.0", "jsonschema>=4.18,<5"]
+dependencies = ["dcc-mcp-core>=0.22.2,<0.23", "mcp>=1.30,<2", "playwright==1.55.0", "jsonschema>=4.18,<5"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.8", "build>=1.2"]
