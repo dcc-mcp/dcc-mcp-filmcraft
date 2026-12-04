@@ -467,7 +467,8 @@ console.log(JSON.stringify({ queued, pending, cancelled, completed, readsBeforeS
         [node, "--input-type=module", "-e", script, str(bridge)],
         capture_output=True,
         text=True,
-        timeout=10,
+        # Node startup on shared Windows CI runners can exceed a 10s budget.
+        timeout=60,
         check=True,
     )
     result = json.loads(completed.stdout)

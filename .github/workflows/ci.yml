@@ -31,7 +31,8 @@ jobs:
       - run: npm pack --dry-run
   browser:
     name: Official browser WASM acceptance
-    runs-on: ubuntu-latest
+    # Playwright 1.55 does not provision browser dependencies on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -39,6 +40,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e ".[dev]"
+      # GitHub runners pre-configure a Microsoft apt repo that can return 403
+      # and abort Playwright's global apt-get update. Drop it before browser install.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python tests/browser-e2e.py
