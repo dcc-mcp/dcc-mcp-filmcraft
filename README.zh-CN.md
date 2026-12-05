@@ -2,7 +2,7 @@
 
 为 FilmCraft Web/WASM 和原生本地引擎提供实验性的 DCC-MCP Core 适配器、真正的 MCP stdio 服务，以及类型化浏览器 SDK。[English](README.md)
 
-Python 适配器通过 Core 0.20.44 和官方 MCP SDK 提供 stdio 协议。浏览器模式注册 19 个工具，共享同一个编辑器页面；原生模式注册 18 个工具，共享一个官方 filmcraft-cli MCP 进程。两种模式分别提供 skill 和真实宿主验收。没有任意代码、任意宿主命令或 HTTP 控制网关。
+Python 适配器通过 Core 0.22.2 和官方 MCP SDK 提供 stdio 协议。浏览器模式注册 19 个工具，共享同一个编辑器页面；原生模式注册 18 个工具，共享一个官方 filmcraft-cli MCP 进程。两种模式分别提供 skill 和真实宿主验收。没有任意代码、任意宿主命令或 HTTP 控制网关。
 
 ## 使用
 
@@ -14,7 +14,7 @@ dcc-mcp-filmcraft serve --runtime-zip /path/to/filmcraft-web-0.7.2.zip
 
 在 MCP 客户端中配置上述 stdio 命令。默认打开可见编辑器；`--headless` 是显式自动测试选项。`--evidence-dir /path` 记录同一个页面，`--chromium /path` 可指定已安装的兼容 Chromium。`dcc-mcp-filmcraft status` 显示协议与运行时要求。
 
-使用[官方 FilmCraft v0.7.2 浏览器 ZIP](https://github.com/storytold/filmcraft/releases/download/v0.7.2/filmcraft-web-0.7.2.zip)，SHA-256 必须为 `48d4f48728fa6b5c028612a4b7f59a5832ff38d430c6a7bd417a2c77d75ae4f9`。适配器不会自动下载或安装运行时。需要 Python >=3.10，Core >=0.20.44,<0.21。wheel 包含浏览器 SDK、桥接脚本、tools.yaml 与工作流 skill；MCP prompts/get 可获取 filmcraft-browser。
+使用[官方 FilmCraft v0.7.2 浏览器 ZIP](https://github.com/storytold/filmcraft/releases/download/v0.7.2/filmcraft-web-0.7.2.zip)，SHA-256 必须为 `48d4f48728fa6b5c028612a4b7f59a5832ff38d430c6a7bd417a2c77d75ae4f9`。适配器不会自动下载或安装运行时。需要 Python >=3.10，Core >=0.22.2,<0.23.0。wheel 包含浏览器 SDK、桥接脚本、tools.yaml 与工作流 skill；MCP prompts/get 可获取 filmcraft-browser。
 
 ## 原生本地模式
 

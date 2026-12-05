@@ -3,7 +3,7 @@
 Experimental DCC-MCP Core adapter and genuine MCP stdio server for **FilmCraft Web/WASM and a native local engine**, with a typed browser SDK.
 [中文](README.zh-CN.md)
 
-The Python adapter uses DCC-MCP Core 0.20.44 and the official MCP SDK stdio transport. Browser mode exposes 19 bounded tools on one owned editor page. Native mode exposes 18 tools on one persistent, owned `filmcraft-cli mcp` process. Each mode has its own packaged skill and acceptance job. No generic code/command tool, control socket or HTTP command gateway is exposed. This is unreleased experimental integration work.
+The Python adapter uses DCC-MCP Core 0.22.2 and the official MCP SDK stdio transport. Browser mode exposes 19 bounded tools on one owned editor page. Native mode exposes 18 tools on one persistent, owned `filmcraft-cli mcp` process. Each mode has its own packaged skill and acceptance job. No generic code/command tool, control socket or HTTP command gateway is exposed. This is unreleased experimental integration work.
 
 ## Verified scope
 
@@ -44,7 +44,7 @@ select an installed compatible runtime. `dcc-mcp-filmcraft status` prints the
 pinned runtime URL/hash and transport contract without opening a browser.
 
 [Official FilmCraft v0.7.2 web ZIP](https://github.com/storytold/filmcraft/releases/download/v0.7.2/filmcraft-web-0.7.2.zip).
-No automatic runtime download or install occurs. Python >=3.10; Core >=0.20.44,<0.21.
+No automatic runtime download or install occurs. Python >=3.10; Core >=0.22.2,<0.23.0.
 The wheel includes the exact JavaScript SDK/bridge, `tools.yaml` and workflow skill;
 MCP clients can retrieve the `filmcraft-browser` prompt. Full JSON Schema validation
 supplements Core's dispatcher, including regex and size restrictions.
