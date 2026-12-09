@@ -31,7 +31,8 @@ jobs:
       - run: npm pack --dry-run
   browser:
     name: Official browser WASM acceptance
-    runs-on: ubuntu-latest
+    # Playwright 1.55 does not provision browser dependencies on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
