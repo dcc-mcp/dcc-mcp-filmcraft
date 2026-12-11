@@ -4,15 +4,51 @@
 
 Python 适配器通过 Core 0.22.2 和官方 MCP SDK 提供 stdio 协议。浏览器模式注册 19 个工具，共享同一个编辑器页面；原生模式注册 18 个工具，共享一个官方 filmcraft-cli MCP 进程。两种模式分别提供 skill 和真实宿主验收。没有任意代码、任意宿主命令或 HTTP 控制网关。
 
-## 使用
+## 安装官方 CLI
+
+`dccmcp` 是 DCC-MCP 标准命令行控制面，`dcc-mcp-cli` 仅作为兼容别名保留；不要从旧版 Core 附带的传统 CLI 安装。
+
+Linux 和 macOS：
+
+```sh
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+cat install-cli.sh
+sh ./install-cli.sh
+```
+
+Windows PowerShell：
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+Get-Content -Raw .\install-cli.ps1
+& .\install-cli.ps1
+```
+
+WinGet 接受该包后，Windows 也可使用 `winget install --id DccMcp.DccMcpCli --exact`，macOS 可使用
+`brew tap dcc-mcp/tap && brew install dccmcp`。使用 `dccmcp update` 保持 CLI
+为当前版本。
+
+## 安装并启用本适配器
+
+在具备受支持 FilmCraft 运行时的环境中安装适配器包：
 
 ```sh
 python -m pip install .
 python -m playwright install chromium
+```
+
+通过 **stdio** 启动 Core MCP 服务，并在 MCP 客户端中启用该命令：
+
+```sh
+# 下载下方官方运行时 ZIP；适配器会校验精确哈希。
 dcc-mcp-filmcraft serve --runtime-zip /path/to/filmcraft-web-0.7.2.zip
 ```
 
-在 MCP 客户端中配置上述 stdio 命令。默认打开可见编辑器；`--headless` 是显式自动测试选项。`--evidence-dir /path` 记录同一个页面，`--chromium /path` 可指定已安装的兼容 Chromium。`dcc-mcp-filmcraft status` 显示协议与运行时要求。
+在 MCP 客户端中通过 **stdio** 配置并启动该命令；适配器不会向 CLI 实例注册表注册，
+也不提供 MCP HTTP 端点。不要增加公开 HTTP 命令网关：本适配器没有 TCP
+命令接口。默认打开可见编辑器；`--headless` 是显式自动测试选项。`--evidence-dir /path`
+记录同一个页面，`--chromium /path` 可指定已安装的兼容 Chromium。
+`dcc-mcp-filmcraft status` 显示协议与运行时要求。
 
 使用[官方 FilmCraft v0.7.2 浏览器 ZIP](https://github.com/storytold/filmcraft/releases/download/v0.7.2/filmcraft-web-0.7.2.zip)，SHA-256 必须为 `48d4f48728fa6b5c028612a4b7f59a5832ff38d430c6a7bd417a2c77d75ae4f9`。适配器不会自动下载或安装运行时。需要 Python >=3.10，Core >=0.22.2,<0.23.0。wheel 包含浏览器 SDK、桥接脚本、tools.yaml 与工作流 skill；MCP prompts/get 可获取 filmcraft-browser。
 

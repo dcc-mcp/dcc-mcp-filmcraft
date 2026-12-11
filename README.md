@@ -5,6 +5,30 @@ Experimental DCC-MCP Core adapter and genuine MCP stdio server for **FilmCraft W
 
 The Python adapter uses DCC-MCP Core 0.22.2 and the official MCP SDK stdio transport. Browser mode exposes 19 bounded tools on one owned editor page. Native mode exposes 18 tools on one persistent, owned `filmcraft-cli mcp` process. Each mode has its own packaged skill and acceptance job. No generic code/command tool, control socket or HTTP command gateway is exposed. This is unreleased experimental integration work.
 
+## Install the official CLI
+
+`dccmcp` is the standard DCC-MCP command-line control plane. `dcc-mcp-cli` remains a compatibility alias; do not use the legacy CLI shipped by older Core releases as the installation source.
+
+Linux and macOS:
+
+```sh
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+cat install-cli.sh
+sh ./install-cli.sh
+```
+
+Windows PowerShell:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+Get-Content -Raw .\install-cli.ps1
+& .\install-cli.ps1
+```
+
+Windows users can also run `winget install --id DccMcp.DccMcpCli --exact` after WinGet accepts the package;
+macOS users can run `brew tap dcc-mcp/tap && brew install dccmcp`. Keep the CLI
+current with `dccmcp update`.
+
 ## Verified scope
 
 The browser and native headless paths are tested separately. Native desktop GUI control is not implemented or qualified; a real cloud GUI launch failed to paint because its X11 shared-memory display was unavailable. Headless success does not establish GUI success. See the [19-operation mode comparison](docs/native-mode.md).
@@ -28,17 +52,26 @@ The POC uses original FFmpeg procedural calibration video/audio, not third-party
 footage. See [acceptance evidence](docs/acceptance.md) and
 [browser trust boundary and limitations](docs/browser-boundary.md).
 
-## Run the Core-backed MCP server
+## Install and enable this adapter
+
+Install the adapter package into an environment that also provides the supported FilmCraft runtime:
 
 ```sh
 python -m pip install .
 python -m playwright install chromium
+```
+
+Start the Core-backed MCP server over **stdio**, then enable it in your MCP client:
+
+```sh
 # Download the official runtime ZIP linked below. The adapter verifies its exact hash.
 dcc-mcp-filmcraft serve --runtime-zip /path/to/filmcraft-web-0.7.2.zip
 ```
 
-Configure an MCP client to launch that command over **stdio**. The default opens
-one visible browser editor. `--headless` is an explicit automation/testing option;
+Configure an MCP client to launch this command over **stdio**; the adapter does
+not register with the CLI instance registry or expose an MCP HTTP endpoint.
+Do not add a public HTTP command gateway: this adapter has no TCP command interface.
+The default opens one visible browser editor. `--headless` is an explicit automation/testing option;
 `--evidence-dir /path` records that same page. `--chromium /path/to/chromium` can
 select an installed compatible runtime. `dcc-mcp-filmcraft status` prints the
 pinned runtime URL/hash and transport contract without opening a browser.
