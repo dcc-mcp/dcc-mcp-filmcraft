@@ -25,11 +25,11 @@ def test_fixed_fixture_provenance_and_semantics():
     value = case.inspect_project(raw)
     assert value["project"]["items"]["1"]["kind"]["Media"]["media"]["File"]["path"] == "media/source.mp4"
     assert len(case.read_regular(case.FIXTURE / "source.mp4", 21911, case.SOURCE_SHA)) == 21911
-    manifest = json.loads((case.FIXTURE / "manifest.json").read_text())
+    manifest = json.loads((case.FIXTURE / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["source_project_sha256"] == "0cd77b0e9221f3834f7279b4aa175a22edd6ac1ca3ea1c92e128c947a800c09f"
     assert manifest["transformation"]["all_other_json_fields_equal_to_original"] is True
     assert manifest["semantic_project_sha256"] == case.SEMANTIC_SHA
-    assert "project.fcproj -text" in (case.FIXTURE / ".gitattributes").read_text()
+    assert "project.fcproj -text" in (case.FIXTURE / ".gitattributes").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -209,12 +209,12 @@ def test_unknown_fixture_result_never_replayed_and_primary_retained(tmp_path):
 
 
 def test_plan_amendment_precedes_native_execution():
-    text = (ROOT / "docs/source-guided-plan-amendment.md").read_text()
+    text = (ROOT / "docs/source-guided-plan-amendment.md").read_text(encoding="utf-8")
     assert "before any new vendor/native execution" in text
     assert "diagnostic_status_consistent" in text
     assert not any(
         "dcc_mcp_filmcraft" in line
-        for line in (ROOT / "tests/native_portability.py").read_text().splitlines()
+        for line in (ROOT / "tests/native_portability.py").read_text(encoding="utf-8").splitlines()
         if line.startswith(("import ", "from "))
     )
 
