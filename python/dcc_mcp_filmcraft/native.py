@@ -858,15 +858,24 @@ class NativeSession:
             try:
                 if process.stdin:
                     process.stdin.close()
+                wait_task = asyncio.create_task(process.wait())
                 try:
-                    await asyncio.wait_for(process.wait(), timeout=3)
-                except asyncio.TimeoutError:
-                    process.terminate()
-                    try:
-                        await asyncio.wait_for(process.wait(), timeout=3)
-                    except asyncio.TimeoutError:
-                        process.kill()
-                        await asyncio.wait_for(process.wait(), timeout=3)
+                    # Keep one exit waiter through graceful, terminate and kill
+                    # stages; wait_for can swallow caller cancellation on 3.10/3.11.
+                    for stop in (None, process.terminate, process.kill):
+                        if stop is not None:
+                            stop()
+                        done, _ = await asyncio.wait({wait_task}, timeout=3)
+                        if done:
+                            wait_task.result()
+                            break
+                    else:
+                        raise asyncio.TimeoutError("owned native child did not exit after kill")
+                finally:
+                    wait_task.cancel()
+                    await asyncio.wait({wait_task})
+                    if not wait_task.cancelled():
+                        wait_task.exception()
             except (OSError, ProcessLookupError, asyncio.TimeoutError, RuntimeError) as exc:
                 errors.append(str(exc))
         if self._stderr_task:

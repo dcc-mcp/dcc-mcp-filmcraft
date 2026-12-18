@@ -190,6 +190,45 @@ def test_caller_cancellation_during_stderr_shutdown_revokes_without_replacement(
     asyncio.run(scenario())
 
 
+def test_caller_cancellation_on_process_exit_revokes_without_replacement(launch, monkeypatch):
+    start, processes, _ = launch
+
+    async def scenario():
+        session, saved = await start()
+        process = processes[0]
+        original_wait = process.wait
+        raced = False
+
+        async def exit_with_caller_cancellation():
+            nonlocal raced
+            result = await original_wait()
+            if not raced:
+                raced = True
+                # Complete the exit waiter in the same tick as caller cancellation.
+                # Python 3.10/3.11 wait_for can mistake this for normal completion.
+                task.cancel()
+            return result
+
+        monkeypatch.setattr(process, "wait", exit_with_caller_cancellation)
+        task = asyncio.create_task(session.call("reopen_project", {"path": saved["path"], "restart_native": True}))
+        try:
+            done, _ = await asyncio.wait({task}, timeout=5)
+            assert done, "restart must settle after cancellation"
+            with pytest.raises(asyncio.CancelledError):
+                task.result()
+            assert raced and session.revoked and session._receipt["uncertain"]
+            assert session._receipt["settled"] and not session._receipt["ok"]
+            assert session._generation == 1 and len(processes) == 1
+            assert process.returncode is not None
+            assert session._stderr_task.done()
+        finally:
+            task.cancel()
+            await asyncio.wait({task})
+            await session.close()
+
+    asyncio.run(scenario())
+
+
 def test_caller_cancellation_after_stderr_timeout_revokes_without_replacement(launch):
     start, processes, _ = launch
 
