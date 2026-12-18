@@ -207,6 +207,9 @@ browser; `--runtime-zip` reuses an already downloaded official ZIP after hash
 verification. Acceptance writes its own artifacts under `evidence/`, including
 before/after screenshots, a browser recording, native project, MP4/WAV, state
 readbacks and media oracles. Binary artifacts are not committed or bundled into npm.
+Native cancellation acceptance uses a separate 20-second 1280×720 procedural clip
+so the tiny video/audio oracle export cannot finish before cancellation arrives.
+It still requires terminal cancellation and rejects reading the cancelled output.
 
 ## ArtCraft family
 

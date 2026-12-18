@@ -121,7 +121,16 @@ async def main():
                     check(not record.get('error') and not record.get('result',{}).get('error'),'native '+fmt+' export terminal success')
                     meta=await call('read_export',{'path':job['path']})
                     await artifact(meta,filename)
-                cancelled=await call('export_media',{'name':'mcp-cancelled','sequence':sequence,'format':'h264'})
+                cancel_sequence=sequence
+                if args.mode=='native':
+                    # The tiny oracle export can finish before the next MCP request.
+                    # Use a separate bounded workload without changing the media oracles.
+                    cancel_source=args.output/'cancel-source.mp4'
+                    subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc2=size=1280x720:rate=24','-t','20','-c:v','libx264','-threads','1','-b:v','1000k','-pix_fmt','yuv420p','-movflags','+faststart',str(cancel_source)],check=True)
+                    cancel_import=await call('import_media',{'name':'cancel-source.mp4','data':base64.b64encode(cancel_source.read_bytes()).decode()})
+                    await call('create_sequence',{'name':'Cancellation workload','from_item':cancel_import['items'][0]})
+                    cancel_sequence=(await call('inspect'))['activeSequence']
+                cancelled=await call('export_media',{'name':'mcp-cancelled','sequence':cancel_sequence,'format':'h264'})
                 await call('cancel_export',{'job':cancelled['job']})
                 deadline=time.monotonic()+30
                 while True:

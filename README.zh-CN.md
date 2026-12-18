@@ -117,3 +117,4 @@ python tests/mcp-lifecycle.py --runtime-zip /path/to/filmcraft-web-0.7.2.zip
 ```
 
 媒体验收需要 FFmpeg/ffprobe，使用自制校准视频和声音，独立解码验证变速后的图像和音频；不冒充主观听音验证。官方系列库存包含 13 个有浏览器发行包的 Crafting Apps，但并非每个都提供相同的 JS API。已有 PhotoCraft/PdfCraft 仓库继续复用。
+原生取消验收单独使用 20 秒、1280×720 的程序化视频，避免短小的影音校准导出在取消请求到达前完成；仍严格要求终态已取消，并拒绝读取取消产物。
