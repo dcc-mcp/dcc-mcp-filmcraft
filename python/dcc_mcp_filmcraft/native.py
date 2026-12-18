@@ -875,12 +875,13 @@ class NativeSession:
                 await asyncio.wait({self._stderr_task}, timeout=2)
             finally:
                 self._stderr_task.cancel()
-                try:
-                    await self._stderr_task
-                except asyncio.CancelledError:
-                    pass
-                except (OSError, RuntimeError) as exc:
-                    errors.append(str(exc))
+                await asyncio.wait({self._stderr_task})
+                if not self._stderr_task.cancelled():
+                    exc = self._stderr_task.exception()
+                    if isinstance(exc, (OSError, RuntimeError)):
+                        errors.append(str(exc))
+                    elif exc is not None:
+                        raise exc
         closed = process is None or process.returncode is not None
         if not closed:
             errors.append("owned native child exit is not confirmed")

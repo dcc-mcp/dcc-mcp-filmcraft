@@ -190,6 +190,44 @@ def test_caller_cancellation_during_stderr_shutdown_revokes_without_replacement(
     asyncio.run(scenario())
 
 
+def test_caller_cancellation_after_stderr_timeout_revokes_without_replacement(launch):
+    start, processes, _ = launch
+
+    async def scenario():
+        session, saved = await start()
+        original_reader = session._stderr_task
+        cleaning = asyncio.Event()
+
+        async def delayed_stderr():
+            await original_reader
+            try:
+                await asyncio.Event().wait()
+            finally:
+                # The shutdown timeout cancels this reader. Cancel the caller
+                # only once it is awaiting the reader's asynchronous cleanup.
+                cleaning.set()
+                await asyncio.Event().wait()
+
+        session._stderr_task = asyncio.create_task(delayed_stderr())
+        task = asyncio.create_task(session.call("reopen_project", {"path": saved["path"], "restart_native": True}))
+        try:
+            await asyncio.wait_for(cleaning.wait(), 5)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 5)
+            assert session.revoked and session._receipt["uncertain"]
+            assert session._receipt["settled"] and not session._receipt["ok"]
+            assert session._generation == 1 and len(processes) == 1
+            assert processes[0].returncode is not None
+            assert session._stderr_task.done()
+        finally:
+            task.cancel()
+            await asyncio.wait({task})
+            await session.close()
+
+    asyncio.run(scenario())
+
+
 def test_restart_primary_error_survives_separate_cleanup_failure(launch, monkeypatch):
     start, processes, _ = launch
 
