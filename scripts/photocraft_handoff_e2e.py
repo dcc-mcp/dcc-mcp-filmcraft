@@ -68,7 +68,7 @@ def inspect_png(data):
     """Validate the bounded PNG container before starting any native process."""
     if not 0 < len(data) <= MAX_INPUT or data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("input must be a PNG at most 16 MiB")
-    position, chunks, header, finished = 8, [], None, False
+    position, chunks, header, finished, idat_closed = 8, [], None, False, False
     while position < len(data):
         if len(data) - position < 12:
             raise ValueError("truncated PNG chunk")
@@ -84,6 +84,11 @@ def inspect_png(data):
         name = kind.decode("ascii", errors="strict")
         if not chunks and name != "IHDR":
             raise ValueError("PNG must start with IHDR")
+        if name == "IDAT":
+            if idat_closed:
+                raise ValueError("PNG IDAT chunks must be consecutive")
+        elif "IDAT" in chunks:
+            idat_closed = True
         if name == "IHDR":
             if header is not None or size != 13:
                 raise ValueError("invalid PNG IHDR")

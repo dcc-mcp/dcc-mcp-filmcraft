@@ -36,6 +36,19 @@ def test_corrupt_png_is_rejected_before_process_start(mutation):
         handoff.inspect_png(mutation(handoff.calibration_png()))
 
 
+def test_nonconsecutive_idat_chunks_are_rejected_before_process_start():
+    data = handoff.calibration_png()
+    idat_start = data.index(b"IDAT") - 4
+    idat_size = int.from_bytes(data[idat_start : idat_start + 4], "big")
+    idat_end = idat_start + 12 + idat_size
+    first = data[:idat_end]
+    idat = data[idat_start:idat_end]
+    iend = data[idat_end:]
+    ancillary = handoff.png_chunk(b"tEXt", b"split\x00IDAT")
+    with pytest.raises(ValueError, match="consecutive"):
+        handoff.inspect_png(first + ancillary + idat + iend)
+
+
 @pytest.mark.parametrize("tag", [b"sRGB", b"gAMA", b"iCCP", b"cHRM", b"cICP", b"tRNS"])
 def test_color_management_and_transparency_need_distinct_oracle(tag):
     data = handoff.calibration_png()
