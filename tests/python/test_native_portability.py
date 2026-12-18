@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -204,6 +205,34 @@ def test_unknown_fixture_result_never_replayed_and_primary_retained(tmp_path):
         assert report["official_mcp_events"][-1]["state"] == "client_exception"
         assert "primary_error" in report["children"][0]
         assert report["children"][0]["exited"] is True
+
+    asyncio.run(run())
+
+
+def test_oversized_reply_then_stdout_flood_has_bounded_cleanup(tmp_path, monkeypatch):
+    monkeypatch.setattr(case, "MAX_RPC", 4096)
+
+    async def run():
+        report = {}
+        peer = ROOT / "tests/python/fixtures/portable_peer.py"
+        started = time.monotonic()
+        with pytest.raises(McpError):
+            async with case.OfficialClient(
+                [sys.executable, str(peer), "--flood"],
+                tmp_path,
+                tmp_path / "home",
+                tmp_path / "stderr",
+                report,
+                "fixture",
+            ) as client:
+                await client.initialize()
+                await client.command_call("jobs.list")
+        assert time.monotonic() - started < 15
+        child = report["children"][0]
+        assert child["exited"] and child["forced_stop"]
+        assert child["primary_error"] and not child["cleanup_errors"]
+        assert report["official_mcp_events"][-1]["state"] == "client_exception"
+        assert all(getattr(client, name).done() for name in ("reader", "writer", "stdout_drain"))
 
     asyncio.run(run())
 

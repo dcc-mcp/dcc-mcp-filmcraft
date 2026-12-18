@@ -49,6 +49,21 @@ def test_nonconsecutive_idat_chunks_are_rejected_before_process_start():
         handoff.inspect_png(first + ancillary + idat + iend)
 
 
+def test_many_ancillary_chunks_and_adjacent_idat_remain_valid():
+    data = handoff.calibration_png()
+    idat_start = data.index(b"IDAT") - 4
+    idat_size = int.from_bytes(data[idat_start : idat_start + 4], "big")
+    end = idat_start + 12 + idat_size
+    payload = data[idat_start + 8 : end - 4]
+    split = len(payload) // 2
+    adjacent = handoff.png_chunk(b"IDAT", payload[:split]) + handoff.png_chunk(b"IDAT", payload[split:])
+    many = handoff.png_chunk(b"tEXt", b"note\x00fixture") * 40000
+    expanded = data[:idat_start] + many + adjacent + data[end:]
+    result = handoff.inspect_png(expanded)
+    assert result["width"] == 160 and result["height"] == 96
+    assert result["bytes"] == len(expanded) and result["color_chunks"] == []
+
+
 @pytest.mark.parametrize("tag", [b"sRGB", b"gAMA", b"iCCP", b"cHRM", b"cICP", b"tRNS"])
 def test_color_management_and_transparency_need_distinct_oracle(tag):
     data = handoff.calibration_png()

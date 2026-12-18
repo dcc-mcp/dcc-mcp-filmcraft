@@ -20,12 +20,12 @@ EXPECTED_JOBS = (
     {
         f"SDK / Node {node} / {platform}"
         for node in ("22", "24")
-        for platform in ("ubuntu-latest", "windows-latest", "macos-latest")
+        for platform in ("ubuntu-latest", "windows-latest", "macos-15-intel")
     }
     | {
         f"Core MCP / Python {version} / {platform}"
         for version in ("3.10", "3.12")
-        for platform in ("ubuntu-latest", "windows-latest", "macos-latest")
+        for platform in ("ubuntu-latest", "windows-latest", "macos-15-intel")
     }
     | {"Official browser WASM acceptance", "Official native CLI Core MCP acceptance"}
 )

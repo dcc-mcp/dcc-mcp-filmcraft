@@ -384,6 +384,20 @@ class OfficialClient:
         if hasattr(self, "write_send"):
             await self.write_send.aclose()
         if self.process is not None:
+            # A rejected oversized reply can leave stdout paused and block wait().
+            reader = getattr(self, "reader", None)
+            if reader and not reader.done():
+                reader.cancel()
+                try:
+                    await reader
+                except asyncio.CancelledError:
+                    pass
+
+            async def drain_stdout():
+                while await self.process.stdout.read(65536):
+                    pass
+
+            self.stdout_drain = asyncio.create_task(drain_stdout())
             self.process.stdin.close()
             try:
                 await asyncio.wait_for(self.process.wait(), 5)
@@ -401,9 +415,12 @@ class OfficialClient:
                         self.process.kill()
                     except ProcessLookupError:
                         pass
-                    await self.process.wait()
+                    try:
+                        await asyncio.wait_for(self.process.wait(), 3)
+                    except asyncio.TimeoutError as exc:
+                        errors.append({"phase": "final process wait", "error": repr(exc)})
             self.lifecycle.update(exited=self.process.returncode is not None, exit_code=self.process.returncode)
-        for name in ("reader", "writer"):
+        for name in ("reader", "writer", "stdout_drain"):
             task = getattr(self, name, None)
             if task:
                 if not task.done():

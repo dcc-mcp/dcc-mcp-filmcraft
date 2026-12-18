@@ -1,7 +1,10 @@
 """Explicit Python-only offline MCP peer; never counts as vendor qualification."""
 
 import json
+import os
+import signal
 import sys
+import time
 
 commands = [
     "file.open",
@@ -33,6 +36,13 @@ for line in sys.stdin:
         if params["name"] == "command_list":
             result = [{"id": name} for name in commands]
         else:
+            if params["arguments"]["id"] == "jobs.list" and "--flood" in sys.argv:
+                if os.name != "nt":
+                    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                sys.stdout.buffer.write(b"x" * 8192 + b"\n" + b"x" * 1000000)
+                sys.stdout.buffer.flush()
+                while True:
+                    time.sleep(1)
             if params["arguments"]["id"] == "jobs.list" and "--early-eof" in sys.argv:
                 break
             result = [] if params["arguments"]["id"] == "jobs.list" else {"fixture": True}

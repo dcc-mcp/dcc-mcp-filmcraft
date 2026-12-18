@@ -69,6 +69,7 @@ def inspect_png(data):
     if not 0 < len(data) <= MAX_INPUT or data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("input must be a PNG at most 16 MiB")
     position, chunks, header, finished, idat_closed = 8, [], None, False, False
+    idat_seen = False
     while position < len(data):
         if len(data) - position < 12:
             raise ValueError("truncated PNG chunk")
@@ -87,7 +88,8 @@ def inspect_png(data):
         if name == "IDAT":
             if idat_closed:
                 raise ValueError("PNG IDAT chunks must be consecutive")
-        elif "IDAT" in chunks:
+            idat_seen = True
+        elif idat_seen:
             idat_closed = True
         if name == "IHDR":
             if header is not None or size != 13:
@@ -100,7 +102,7 @@ def inspect_png(data):
                 raise ValueError("invalid PNG IEND or trailing bytes")
             finished = True
             break
-    if not finished or header is None or "IDAT" not in chunks:
+    if not finished or header is None or not idat_seen:
         raise ValueError("incomplete PNG")
     width, height, depth, color_type, compression, filtering, interlace = header
     if not (0 < width <= MAX_DIMENSION and 0 < height <= MAX_DIMENSION):

@@ -160,6 +160,36 @@ def test_unconfirmed_old_exit_never_starts_a_new_child(launch, monkeypatch):
     asyncio.run(scenario())
 
 
+def test_caller_cancellation_during_stderr_shutdown_revokes_without_replacement(launch):
+    start, processes, _ = launch
+
+    async def scenario():
+        session, saved = await start()
+        original_reader = session._stderr_task
+        waiting = asyncio.Event()
+
+        async def delayed_stderr():
+            await original_reader
+            waiting.set()
+            await asyncio.Event().wait()
+
+        session._stderr_task = asyncio.create_task(delayed_stderr())
+        try:
+            task = asyncio.create_task(session.call("reopen_project", {"path": saved["path"], "restart_native": True}))
+            await asyncio.wait_for(waiting.wait(), 5)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            assert session.revoked and session._receipt["uncertain"]
+            assert session._generation == 1 and len(processes) == 1
+            assert processes[0].returncode is not None
+            assert session._stderr_task.done()
+        finally:
+            await session.close()
+
+    asyncio.run(scenario())
+
+
 def test_restart_primary_error_survives_separate_cleanup_failure(launch, monkeypatch):
     start, processes, _ = launch
 
