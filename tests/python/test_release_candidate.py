@@ -36,11 +36,16 @@ def test_current_reviewed_ci_matrix_is_admitted():
 
 
 def test_admission_matrix_tracks_workflow_runners_and_rejects_previous_names():
+    import json
     import re
 
     workflow = (Path(__file__).parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    platforms = re.findall(r"os: \[([^\]]+)\]", workflow)
-    sdk, core = [tuple(value.strip() for value in matrix.split(",")) for matrix in platforms]
+    matrix_pairs = re.findall(r"fromJSON\(.*?&& '(\[[^\]]+\])' \|\| '(\[[^\]]+\])'\)\s*\}\}", workflow)
+    assert len(matrix_pairs) == 2
+    sdk, sdk_pr = (tuple(json.loads(value)) for value in matrix_pairs[0])
+    core, core_pr = (tuple(json.loads(value)) for value in matrix_pairs[1])
+    assert "macos-15-intel" not in sdk_pr
+    assert "macos-15-intel" not in core_pr
     expected = {f"SDK / Node {node} / {platform}" for node in ("22", "24") for platform in sdk}
     expected |= {f"Core MCP / Python {version} / {platform}" for version in ("3.10", "3.12") for platform in core}
     expected |= {"Official browser WASM acceptance", "Official native CLI Core MCP acceptance"}
